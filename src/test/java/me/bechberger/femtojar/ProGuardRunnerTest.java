@@ -44,10 +44,9 @@ class ProGuardRunnerTest {
         Path outputJar = tempDir.resolve("output.jar");
         createSampleJar(inputJar);
 
-        // Write a minimal user config that includes the java.base jmod
         Path userConfig = tempDir.resolve("user.pro");
         Files.writeString(userConfig, String.join("\n",
-                "-libraryjars <java.home>/jmods/java.base.jmod(!**.jar;!module-info.class)",
+                "-libraryjars " + ProGuardRunner.javaBaseLibraryJarsArg(),
                 "-keep class me.bechberger.femtojar.fixture.CliExecApp { *; }",
                 "-dontobfuscate",
                 "-dontoptimize"

@@ -265,7 +265,7 @@ class MainTest {
         // Without the bundled default config, supply library & keep rules via a user config file.
         Path pgConfig = tempDir.resolve("pg.pro");
         Files.writeString(pgConfig, String.join("\n",
-                "-libraryjars <java.home>/jmods/java.base.jmod(!**.jar;!module-info.class)",
+                "-libraryjars " + ProGuardRunner.javaBaseLibraryJarsArg(),
                 "-keep class ** { *; }",
                 "-dontobfuscate",
                 "-dontoptimize"

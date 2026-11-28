@@ -120,14 +120,37 @@ public class ProGuardRunner {
         }
     }
 
+    /**
+     * Returns the -libraryjars argument value for the Java bootstrap library on the current JVM.
+     * Prefers jmods/java.base.jmod when present; falls back to lib/modules (JRT filesystem).
+     */
+    public static String javaBaseLibraryJarsArg() throws IOException {
+        Path javaHome = Path.of(System.getProperty("java.home"));
+        Path jmod = javaHome.resolve("jmods/java.base.jmod");
+        if (Files.exists(jmod)) {
+            return jmod.toAbsolutePath() + "(!**.jar;!module-info.class)";
+        }
+        Path modules = javaHome.resolve("lib/modules");
+        if (Files.exists(modules)) {
+            return modules.toAbsolutePath().toString();
+        }
+        throw new IOException(
+                "Cannot locate Java bootstrap library: neither " + jmod + " nor " + modules + " exists");
+    }
+
     private static Path extractDefaultConfig() throws IOException {
-        Path tempFile = Files.createTempFile("proguard-default-", ".pro");
+        String template;
         try (InputStream is = ProGuardRunner.class.getResourceAsStream(DEFAULT_CONFIG_RESOURCE)) {
             if (is == null) {
                 throw new IOException("Bundled ProGuard config not found: " + DEFAULT_CONFIG_RESOURCE);
             }
-            Files.copy(is, tempFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            template = new String(is.readAllBytes(), StandardCharsets.UTF_8);
         }
+        String resolved = template.replace(
+                "<java.home>/jmods/java.base.jmod(!**.jar;!module-info.class)",
+                javaBaseLibraryJarsArg());
+        Path tempFile = Files.createTempFile("proguard-default-", ".pro");
+        Files.writeString(tempFile, resolved, StandardCharsets.UTF_8);
         return tempFile;
     }
 }
