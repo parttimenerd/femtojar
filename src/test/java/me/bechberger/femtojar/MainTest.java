@@ -264,12 +264,16 @@ class MainTest {
 
         // Without the bundled default config, supply library & keep rules via a user config file.
         Path pgConfig = tempDir.resolve("pg.pro");
-        Files.writeString(pgConfig, String.join("\n",
+        List<String> pgLines = new java.util.ArrayList<>(java.util.Arrays.asList(
                 "-libraryjars " + ProGuardRunner.javaBaseLibraryJarsArg(),
                 "-keep class ** { *; }",
                 "-dontobfuscate",
                 "-dontoptimize"
         ));
+        if (!ProGuardRunner.jmodsAvailable()) {
+            pgLines.add("-dontwarn");
+        }
+        Files.writeString(pgConfig, String.join("\n", pgLines));
 
         RunResult result = FemtoCli.runCaptured(
             new Main(),

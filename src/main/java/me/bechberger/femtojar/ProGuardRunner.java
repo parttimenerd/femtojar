@@ -123,6 +123,7 @@ public class ProGuardRunner {
     /**
      * Returns the -libraryjars argument value for the Java bootstrap library on the current JVM.
      * Prefers jmods/java.base.jmod when present; falls back to lib/modules (JRT filesystem).
+     * Returns null if no suitable library source is found.
      */
     public static String javaBaseLibraryJarsArg() throws IOException {
         Path javaHome = Path.of(System.getProperty("java.home"));
@@ -138,6 +139,11 @@ public class ProGuardRunner {
                 "Cannot locate Java bootstrap library: neither " + jmod + " nor " + modules + " exists");
     }
 
+    public static boolean jmodsAvailable() {
+        Path jmod = Path.of(System.getProperty("java.home")).resolve("jmods/java.base.jmod");
+        return Files.exists(jmod);
+    }
+
     private static Path extractDefaultConfig() throws IOException {
         String template;
         try (InputStream is = ProGuardRunner.class.getResourceAsStream(DEFAULT_CONFIG_RESOURCE)) {
@@ -149,6 +155,11 @@ public class ProGuardRunner {
         String resolved = template.replace(
                 "<java.home>/jmods/java.base.jmod(!**.jar;!module-info.class)",
                 javaBaseLibraryJarsArg());
+        // lib/modules exposes all platform modules; ProGuard may emit unresolvable-class
+        // warnings for cross-module references. Suppress them when jmods aren't available.
+        if (!jmodsAvailable()) {
+            resolved = resolved + "\n-dontwarn\n";
+        }
         Path tempFile = Files.createTempFile("proguard-default-", ".pro");
         Files.writeString(tempFile, resolved, StandardCharsets.UTF_8);
         return tempFile;

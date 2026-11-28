@@ -45,12 +45,16 @@ class ProGuardRunnerTest {
         createSampleJar(inputJar);
 
         Path userConfig = tempDir.resolve("user.pro");
-        Files.writeString(userConfig, String.join("\n",
+        List<String> configLines = new java.util.ArrayList<>(java.util.Arrays.asList(
                 "-libraryjars " + ProGuardRunner.javaBaseLibraryJarsArg(),
                 "-keep class me.bechberger.femtojar.fixture.CliExecApp { *; }",
                 "-dontobfuscate",
                 "-dontoptimize"
         ));
+        if (!ProGuardRunner.jmodsAvailable()) {
+            configLines.add("-dontwarn");
+        }
+        Files.writeString(userConfig, String.join("\n", configLines));
 
         ProGuardRunner.run(inputJar, outputJar, false, userConfig,
                 Collections.emptyList(), Collections.emptyList());
